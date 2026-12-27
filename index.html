@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maafin aku ya</title>
+<meta name="claude:search" content="Halaman minta maaf interaktif yang lucu dengan karakter bulat bertunas di bawah langit hujan. Tombol No mengecil dan tombol Yes membesar setiap kali No ditekan, lalu muncul pelangi saat Yes dipilih. Mirip halaman 'will you forgive me'.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* Tata letak: satu kolom. "Jendela cuaca hati" di atas, pertanyaan dan tombol di bawah. */
+
+/* ---------- WARNA & FONT (boleh diganti) ---------- */
+:root {
+  color-scheme: light;
+  --latar: #ffeef4;
+  --tinta: #35254f;
+  --stroberi: #d92f68;
+  --stroberi-tua: #a61f4c;
+  --putih: #fffaf7;
+  --pipi: #ff9db8;
+  --daun: #3fae82;
+  --matahari: #ffc83d;
+  --air: #5db7ff;
+  --judul: "Baloo 2", "Trebuchet MS", sans-serif;
+  --isi: Nunito, system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+body {
+  min-height: 100vh;
+  background: var(--latar);
+  color: var(--tinta);
+  font-family: var(--isi);
+  display: flex;
+  justify-content: center;
+  padding: 20px 16px 32px;
+  overflow-x: hidden;
+}
+main { width: 100%; max-width: 420px; text-align: center; }
+h1, h2 { font-family: var(--judul); font-weight: 800; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: 2rem; margin: 18px 0 16px; }
+h2 { font-size: 1.8rem; margin-bottom: 8px; }
+button { font-family: var(--judul); font-weight: 800; cursor: pointer; border: 0; color: inherit; }
+button:focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
+
+/* ---------- JENDELA CUACA ---------- */
+.jendela {
+  position: relative;
+  height: 340px;
+  overflow: hidden;
+  border: 4px solid var(--tinta);
+  border-radius: 160px 160px 28px 28px;
+  background: #bfe0fb;
+  box-shadow: 0 8px 0 rgba(53, 37, 79, .15);
+  transition: background-color .6s;
+}
+.jendela[data-cuaca="gerimis"] { background: #a9bedb; }
+.jendela[data-cuaca="deras"]   { background: #8296bb; }
+.jendela[data-cuaca="pelangi"] { background: #c9ecff; }
+.jendela.goyang { animation: goyang .4s; }
+
+.balon {
+  position: absolute; z-index: 5;
+  top: 42px; left: 50%; transform: translateX(-50%);
+  width: 76%;
+  padding: 10px 14px;
+  background: var(--putih);
+  border: 3px solid var(--tinta);
+  border-radius: 20px;
+  font-weight: 800; font-size: .95rem; line-height: 1.35;
+}
+.balon::after {
+  content: "";
+  position: absolute; bottom: -10px; left: calc(50% - 8px);
+  width: 16px; height: 16px;
+  background: var(--putih);
+  border-right: 3px solid var(--tinta);
+  border-bottom: 3px solid var(--tinta);
+  transform: rotate(45deg);
+}
+.balon.muncul { animation: muncul .35s ease-out; }
+
+.awan {
+  position: absolute; z-index: 1;
+  width: 80px; height: 26px; border-radius: 30px;
+  background: #fff;
+  animation: melayang 6s ease-in-out infinite alternate;
+}
+.awan::before { content: ""; position: absolute; width: 38px; height: 38px; border-radius: 50%; background: inherit; top: -18px; left: 20px; }
+.awan.a1 { top: 135px; left: 14px; }
+.awan.a2 { top: 165px; right: 8px; animation-delay: -3s; }
+[data-cuaca="gerimis"] .awan { background: #dfe6f0; }
+[data-cuaca="deras"] .awan   { background: #5f6f93; }
+
+.matahari {
+  position: absolute; right: 30px; top: 125px;
+  width: 58px; height: 58px; border-radius: 50%;
+  background: var(--matahari);
+  box-shadow: 0 0 0 12px rgba(255, 200, 61, .35);
+  transform: translateY(260px);
+  transition: transform 1s cubic-bezier(.2, 1.4, .4, 1);
+}
+[data-cuaca="pelangi"] .matahari { transform: none; }
+
+.pelangi {
+  position: absolute; left: 50%; bottom: 0;
+  width: 380px; margin-left: -190px;
+  opacity: 0; transform: scale(.6); transform-origin: bottom;
+  transition: opacity .8s, transform .8s;
+}
+[data-cuaca="pelangi"] .pelangi { opacity: 1; transform: none; }
+
+.tetes {
+  position: absolute; z-index: 2;
+  width: 3px; height: 16px; border-radius: 3px;
+  background: #eaf6ff;
+  animation: jatuh linear infinite;
+}
+.air {
+  position: absolute; z-index: 4; left: 0; right: 0; bottom: 0;
+  height: 0;
+  background: rgba(93, 183, 255, .6);
+  border-top: 4px solid #d9f0ff;
+  transition: height .8s;
+  pointer-events: none;
+}
+
+/* ---------- SI MOCHI ---------- */
+.mochi {
+  position: absolute; z-index: 3; bottom: 6px; left: 50%;
+  width: 212px; margin-left: -106px;
+  background: none; border-radius: 40%;
+  -webkit-tap-highlight-color: transparent;
+}
+.mochi svg { display: block; width: 100%; overflow: visible; }
+.mochi.penyet svg { animation: penyet .45s; transform-origin: bottom; }
+
+.badan { transform-origin: 110px 186px; animation: napas 2.4s ease-in-out infinite; }
+.tunas { transform-origin: 110px 54px; transition: transform .6s; }
+.tubuh, .tangan { fill: var(--putih); stroke: var(--tinta); stroke-width: 4; }
+.tangan { transition: transform .4s; transform-box: fill-box; transform-origin: center; }
+
+/* bagian wajah disembunyikan dulu, lalu ditampilkan sesuai suasana hati */
+.m { display: none; }
+[data-mood="harap"]  .m-harap,
+[data-mood="kaget"]  .m-kaget,
+[data-mood="sedih"]  .m-sedih,
+[data-mood="nangis"] .m-nangis,
+[data-mood="senang"] .m-senang { display: inline; }
+
+[data-mood="sedih"]  .tunas { transform: rotate(30deg); }
+[data-mood="nangis"] .tunas { transform: rotate(55deg); }
+[data-mood="senang"] .badan { animation: joget .6s ease-in-out infinite alternate; }
+[data-mood="senang"] .tangan.kiri  { transform: translate(-6px, -34px) rotate(-35deg); }
+[data-mood="senang"] .tangan.kanan { transform: translate(6px, -34px) rotate(35deg); }
+.aliran { fill: none; stroke: var(--air); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 14 9; animation: alir .5s linear infinite; }
+.papan { display: none; }
+.jendela.pakai-papan .papan { display: inline; }
+.jendela.pushup .badan { animation: pushup .55s ease-in-out infinite; }
+
+/* ---------- TOMBOL ---------- */
+.tombol { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; }
+.ya, .tidak {
+  border-radius: 999px;
+  line-height: 1.2;
+  transition: font-size .35s cubic-bezier(.2, 1.6, .4, 1), padding .35s cubic-bezier(.2, 1.6, .4, 1), transform .15s;
+}
+.ya { background: var(--stroberi); color: #fff; box-shadow: 0 6px 0 var(--stroberi-tua); max-width: 100%; }
+.tidak { background: var(--putih); box-shadow: 0 0 0 2px var(--tinta) inset; }
+.ya:active, .tidak:active { transform: translateY(3px); }
+
+/* ---------- SETELAH DIMAAFKAN ---------- */
+.pesan { font-size: 1.05rem; line-height: 1.6; margin-bottom: 18px; }
+.label-hadiah { font-weight: 800; margin-bottom: 10px; }
+.hadiah { display: grid; gap: 10px; }
+.hadiah button {
+  padding: 12px 16px; font-size: 1.05rem;
+  background: var(--putih);
+  border: 3px dashed var(--stroberi); border-radius: 14px;
+}
+.hadiah button[aria-pressed="true"] { background: var(--stroberi); color: #fff; border-style: solid; }
+.klaim { min-height: 1.6em; margin: 12px 0; font-weight: 800; }
+.ulang { background: none; text-decoration: underline; padding: 8px; font-size: .95rem; }
+
+/* ---------- HATI BERTERBANGAN ---------- */
+.hati {
+  position: fixed; z-index: 20; pointer-events: none;
+  line-height: 1;
+  animation: terbang 1.3s ease-out forwards;
+}
+
+/* ---------- ANIMASI ---------- */
+@keyframes napas   { 50% { transform: scale(1.025, .975); } }
+@keyframes joget   { from { transform: rotate(-9deg) translateY(0); } to { transform: rotate(9deg) translateY(-14px); } }
+@keyframes pushup  { 50% { transform: scale(1.08, .74); } }
+@keyframes penyet  { 35% { transform: scale(1.15, .8); } 70% { transform: scale(.94, 1.08); } }
+@keyframes goyang  { 25% { transform: translateX(-8px) rotate(-1deg); } 75% { transform: translateX(8px) rotate(1deg); } }
+@keyframes muncul  { from { transform: translateX(-50%) scale(.7); } 70% { transform: translateX(-50%) scale(1.06); } }
+@keyframes melayang{ to { transform: translateX(18px); } }
+@keyframes jatuh   { from { top: -8%; } to { top: 108%; } }
+@keyframes alir    { to { stroke-dashoffset: -23; } }
+@keyframes terbang { to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- ===== ANIMASI DI ATAS ===== -->
+  <div class="jendela" id="jendela" data-mood="harap" data-cuaca="teduh">
+    <div class="matahari"></div>
+    <svg class="pelangi" viewBox="0 0 380 190" aria-hidden="true">
+      <g fill="none" stroke-width="14">
+        <path d="M12 190a178 178 0 0 1 356 0" stroke="#ff6b7d"/>
+        <path d="M26 190a164 164 0 0 1 328 0" stroke="#ffa94d"/>
+        <path d="M40 190a150 150 0 0 1 300 0" stroke="#ffe066"/>
+        <path d="M54 190a136 136 0 0 1 272 0" stroke="#69db7c"/>
+        <path d="M68 190a122 122 0 0 1 244 0" stroke="#74c0fc"/>
+      </g>
+    </svg>
+    <div class="awan a1"></div>
+    <div class="awan a2"></div>
+    <div id="hujan"></div>
+
+    <p class="balon" id="balon" aria-live="polite">Aku minta maaf ya... boleh dimaafin?</p>
+
+    <button class="mochi" id="mochi" type="button" aria-label="Colek si Mochi">
+      <svg viewBox="0 0 220 196" aria-hidden="true">
+        <ellipse cx="110" cy="186" rx="74" ry="8" fill="rgba(53,37,79,.18)"/>
+        <g class="badan">
+          <!-- tunas di kepala: layu kalau sedih, mekar kalau dimaafkan -->
+          <g class="tunas">
+            <path d="M110 56C108 44 112 36 110 26" fill="none" stroke="#3fae82" stroke-width="5" stroke-linecap="round"/>
+            <path d="M110 30C96 12 76 18 80 27C88 38 102 37 110 30Z" fill="#3fae82"/>
+            <path d="M110 30C124 12 144 18 140 27C132 38 118 37 110 30Z" fill="#62c99c"/>
+            <g class="m m-senang">
+              <g fill="#ff7aa2">
+                <circle cx="110" cy="11" r="10"/><circle cx="124" cy="21" r="10"/><circle cx="119" cy="36" r="10"/>
+                <circle cx="101" cy="36" r="10"/><circle cx="96" cy="21" r="10"/>
+              </g>
+              <circle cx="110" cy="25" r="9" fill="#ffc83d"/>
+            </g>
+          </g>
+
+          <ellipse class="tangan kiri" cx="40" cy="140" rx="13" ry="21"/>
+          <ellipse class="tangan kanan" cx="180" cy="140" rx="13" ry="21"/>
+          <path class="tubuh" d="M40 162C30 100 66 54 110 54S190 100 180 162C176 190 44 190 40 162Z"/>
+
+          <ellipse cx="62" cy="134" rx="12" ry="7" fill="#ff9db8"/>
+          <ellipse cx="158" cy="134" rx="12" ry="7" fill="#ff9db8"/>
+
+          <!-- alis sedih -->
+          <g stroke="#35254f" stroke-width="4" stroke-linecap="round">
+            <path class="m m-kaget m-sedih m-nangis" d="M70 95L92 88"/>
+            <path class="m m-kaget m-sedih m-nangis" d="M150 95L128 88"/>
+          </g>
+
+          <!-- mata (bolanya mengikuti jari / kursor) -->
+          <g class="m m-harap m-kaget m-sedih m-nangis">
+            <g id="bolaMata">
+              <ellipse cx="82" cy="113" rx="11" ry="14" fill="#35254f"/>
+              <ellipse cx="138" cy="113" rx="11" ry="14" fill="#35254f"/>
+              <g fill="#fff">
+                <circle cx="86" cy="107" r="5"/><circle cx="142" cy="107" r="5"/>
+                <circle cx="78" cy="120" r="2.5"/><circle cx="134" cy="120" r="2.5"/>
+              </g>
+            </g>
+          </g>
+          <!-- mata senang ^ ^ -->
+          <g class="m m-senang" fill="none" stroke="#35254f" stroke-width="5" stroke-linecap="round">
+            <path d="M71 117Q82 101 93 117"/><path d="M127 117Q138 101 149 117"/>
+          </g>
+
+          <!-- mulut -->
+          <path class="m m-harap" d="M100 134Q110 144 120 134" fill="none" stroke="#35254f" stroke-width="4" stroke-linecap="round"/>
+          <ellipse class="m m-kaget" cx="110" cy="138" rx="6" ry="8" fill="#35254f"/>
+          <path class="m m-sedih" d="M99 142Q110 130 121 142" fill="none" stroke="#35254f" stroke-width="4" stroke-linecap="round"/>
+          <path class="m m-nangis" d="M95 148Q110 118 125 148Q110 141 95 148Z" fill="#35254f"/>
+          <path class="m m-senang" d="M93 130Q110 164 127 130Z" fill="#b8325f" stroke="#35254f" stroke-width="4" stroke-linejoin="round"/>
+
+          <!-- air mata -->
+          <path class="m m-sedih" d="M74 126C67 137 68 144 74 144S81 137 74 126Z" fill="#5db7ff"/>
+          <g class="m m-nangis">
+            <path class="aliran" d="M76 130C68 146 68 160 62 176"/>
+            <path class="aliran" d="M144 130C152 146 152 160 158 176"/>
+          </g>
+
+          <!-- papan MAAF -->
+          <g class="papan">
+            <rect x="66" y="150" width="88" height="34" rx="8" fill="#ffe27a" stroke="#35254f" stroke-width="4"/>
+            <text x="110" y="175" text-anchor="middle" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="23" fill="#35254f">MAAF!</text>
+            <circle class="tubuh" cx="66" cy="168" r="10"/>
+            <circle class="tubuh" cx="154" cy="168" r="10"/>
+          </g>
+        </g>
+      </svg>
+    </button>
+    <div class="air" id="air"></div>
+  </div>
+
+  <!-- ===== PERTANYAAN ===== -->
+  <section id="tanya">
+    <h1><span class="nama">Bububbbb</span>, maafin aku ya?</h1>
+    <div class="tombol">
+      <button class="ya" id="ya" type="button">Yes</button>
+      <button class="tidak" id="tidak" type="button">No</button>
+    </div>
+  </section>
+
+  <!-- ===== SETELAH KLIK YES ===== -->
+  <section id="hasil" hidden>
+    <h1>Makasih, <span class="nama">My Bububbbb Acuuuu</span>!</h1>
+    <p class="pesan" id="pesan"></p>
+    <p class="label-hadiah">Pilih satu hadiah damai buat kamu:</p>
+    <div class="hadiah" id="hadiah"></div>
+    <p class="klaim" id="klaim" aria-live="polite"></p>
+    <button class="ulang" id="ulang" type="button">Ulang dari awal</button>
+  </section>
+
+</main>
+
+<script>
+/* =========================================================
+   UBAH BAGIAN INI SESUAI KEBUTUHAN KAMU
+   ========================================================= */
+const PENGATURAN = {
+  nama: "Bububbbb",   // nama panggilan pacar kamu
+  pesan: "Maaf ya udah bikin kamu kesel. Aku gamau kita udahan, aku mau sama bububbb selamanyaaa.",
+  hadiah: ["Traktir Tianlala", "Hug yang lama", "Traktir Makan Pho", "Pilih Semuanyaaa!"]
+};
+
+// Ucapan si Mochi. Urutan = sudah berapa kali "No" diklik (0, 1, 2, ...)
+const UCAPAN = [
+  "Aku minta maaf ya bububbb... boleh dimaafin?",
+  "Eh? Itu kepencet kan? Iya kan?",
+  "Seriusan? Tunasku sampai layu nih...",
+  "Huwaaa! Langitnya ikutan nangis!",
+  "Lihat, aku udah bikin papan lho.",
+  "Okay, aku push up 100x. Satu... dua...",
+  "Banjir! Aku nggak bisa berenang!",
+  "Tombol No-nya tinggal sekecil semut tuh.",
+  "Yah, tombol No-nya kabur. Sisa Yes aja deh."
+];
+const UCAPAN_SENANG = "YEAYYY! Aku janji jadi pacar yang baikkkk!";
+const UCAPAN_COLEK = [
+  "Hehe, geli!",
+  "Boleh dicubit, asal dimaafin.",
+  "Empuk kan? Kayak peyuttt akuuu.",
+  "Aduh! Aku lagi serius minta maaf nih."
+];
+/* ========================================================= */
+
+const $ = id => document.getElementById(id);
+const jendela = $("jendela"), balon = $("balon"), mochi = $("mochi");
+const ya = $("ya"), tidak = $("tidak"), air = $("air");
+const MAKS = UCAPAN.length - 1;
+let state = { n: 0, yes: false, hadiah: -1 };
+let colekKe = 0;
+
+// Buat tetesan hujan
+const tetes = Array.from({ length: 56 }, () => {
+  const t = document.createElement("i");
+  t.className = "tetes";
+  t.style.left = Math.random() * 100 + "%";
+  t.style.top = Math.random() * 100 + "%";
+  t.style.animationDuration = .55 + Math.random() * .4 + "s";
+  t.style.animationDelay = -Math.random() + "s";
+  $("hujan").appendChild(t);
+  return t;
+});
+
+function bicara(teks) {
+  balon.textContent = teks;
+  balon.classList.remove("muncul");
+  void balon.offsetWidth;          // memulai ulang animasi
+  balon.classList.add("muncul");
+}
+
+function render() {
+  const { n, yes, hadiah } = state;
+
+  jendela.dataset.mood = yes ? "senang" : ["harap", "kaget", "sedih", "nangis"][Math.min(n, 3)];
+  jendela.dataset.cuaca = yes ? "pelangi" : n === 0 ? "teduh" : n < 3 ? "gerimis" : "deras";
+  jendela.classList.toggle("pakai-papan", !yes && n >= 4);
+  jendela.classList.toggle("pushup", !yes && n === 5);
+  air.style.height = yes || n < 6 ? "0px" : (n === 6 ? 44 : 60) + "px";
+  tetes.forEach((t, i) => t.hidden = yes || i >= n * 8);
+
+  // Tombol Yes makin besar, tombol No makin kecil
+  ya.style.fontSize = Math.min(20 + n * 7, 72) + "px";
+  ya.style.padding = `${Math.min(12 + n * 6, 54)}px ${Math.min(34 + n * 14, 130)}px`;
+  ya.style.width = n >= 7 ? "100%" : "";
+  tidak.style.fontSize = Math.max(20 - n * 2, 6) + "px";
+  tidak.style.padding = `${Math.max(12 - n * 2, 1)}px ${Math.max(34 - n * 5, 3)}px`;
+  tidak.hidden = n >= MAKS;
+
+  bicara(yes ? UCAPAN_SENANG : UCAPAN[n]);
+  $("tanya").hidden = yes;
+  $("hasil").hidden = !yes;
+
+  [...$("hadiah").children].forEach((b, i) => b.setAttribute("aria-pressed", i === hadiah));
+  $("klaim").textContent = hadiah < 0 ? "" : "Aaighttt bubb! Screenshot ini terus kirim ke aku yaaa.";
+}
+
+function hati(x, y, jumlah, jarak) {
+  const warna = ["#d92f68", "#ff7aa2", "#ffc83d", "#8b6cf0", "#3fae82"];
+  for (let i = 0; i < jumlah; i++) {
+    const h = document.createElement("span");
+    h.className = "hati";
+    h.textContent = "\u2665";
+    h.style.left = x + "px";
+    h.style.top = y + "px";
+    h.style.color = warna[i % warna.length];
+    h.style.fontSize = 14 + Math.random() * 24 + "px";
+    h.style.setProperty("--x", (Math.random() - .5) * jarak * 2 + "px");
+    h.style.setProperty("--y", (Math.random() - .65) * jarak * 2 + "px");
+    h.style.setProperty("--r", (Math.random() - .5) * 180 + "deg");
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 1400);
+  }
+}
+
+tidak.addEventListener("click", () => {
+  state.n = Math.min(state.n + 1, MAKS);
+  render();
+  jendela.classList.remove("goyang");
+  void jendela.offsetWidth;
+  jendela.classList.add("goyang");
+});
+
+ya.addEventListener("click", () => {
+  state.yes = true;
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  for (let i = 0; i < 5; i++) {
+    setTimeout(() => hati(Math.random() * innerWidth, innerHeight * (.25 + Math.random() * .5), 18, 160), i * 350);
+  }
+});
+
+mochi.addEventListener("click", () => {
+  mochi.classList.remove("penyet");
+  void mochi.offsetWidth;
+  mochi.classList.add("penyet");
+  const k = mochi.getBoundingClientRect();
+  hati(k.left + k.width / 2, k.top + k.height / 2, 7, 90);
+  bicara(UCAPAN_COLEK[colekKe++ % UCAPAN_COLEK.length]);
+});
+
+// Mata mengikuti jari / kursor
+function lirik(e) {
+  const k = mochi.getBoundingClientRect();
+  const dx = e.clientX - (k.left + k.width / 2);
+  const dy = e.clientY - (k.top + k.height / 2);
+  const d = Math.hypot(dx, dy) || 1;
+  const j = Math.min(d / 25, 6);
+  $("bolaMata").setAttribute("transform", `translate(${dx / d * j} ${dy / d * j})`);
+}
+addEventListener("pointermove", lirik);
+addEventListener("pointerdown", lirik);
+
+$("ulang").addEventListener("click", () => {
+  state = { n: 0, yes: false, hadiah: -1 };
+  render();
+});
+
+function mulai(data) {
+  if (data && typeof data.n === "number") state = data;
+  document.querySelectorAll(".nama").forEach(el => el.textContent = PENGATURAN.nama);
+  $("pesan").textContent = PENGATURAN.pesan;
+  $("hadiah").replaceChildren(...PENGATURAN.hadiah.map((teks, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = teks;
+    b.onclick = () => { state.hadiah = i; render(); };
+    return b;
+  }));
+  render();
+}
+
+window.claude?.hot?.snapshot(() => state);
+window.claude?.hot?.ready ? window.claude.hot.ready(mulai) : mulai(window.claude?.hot?.data);
+</script>
+</body>
+</html>
